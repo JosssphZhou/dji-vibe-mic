@@ -34,8 +34,23 @@ struct Receiver {
         require(found,"Receiver not connected");
         if(!selected)selected=libusb_ref_device(found);
     }
+    // Keep one libusb context for the lifetime of this macOS process. Closing
+    // the last context can wait for a detach callback that needs the same
+    // Darwin cache lock. Only device resources belong to a single session.
+    static libusb_context* workerContext() {
+        static libusb_context* const shared=[] {
+            libusb_context* ctx=nullptr;
+            if (libusb_init(&ctx)!=0 || !ctx) throw std::runtime_error("USB init failed");
+            return ctx;
+        }();
+        // Without a receiver there are no transfers to drain hotplug events.
+        timeval now{};
+        if (libusb_handle_events_timeout(shared,&now)<0)
+            throw std::runtime_error("USB event processing failed");
+        return shared;
+    }
     void open() {
-        require(libusb_init(&context)==0,"USB init failed");
+        context=workerContext();
         verifyUnique();
         libusb_config_descriptor* cfg=nullptr;
         require(!libusb_get_active_config_descriptor(selected,&cfg),"USB descriptor missing");
@@ -66,7 +81,6 @@ struct Receiver {
         if(claimed)libusb_release_interface(h,4);
         if(h)libusb_close(h);
         if(selected)libusb_unref_device(selected);
-        if(context)libusb_exit(context);
     }
     void send(std::array<uint8_t,22> packet,unsigned timeout) {
         int sent=0;

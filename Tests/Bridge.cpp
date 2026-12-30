@@ -18,7 +18,7 @@ struct Fixture {
     unsigned receivers=1;
     uint8_t mask=1, txMarker='A', rxMarker='B';
     bool recording=false, noise=false, loop=false, reject=false, loseFirst=false;
-    bool corrupt=false, invalidEndpoint=false;
+    bool corrupt=false, invalidEndpoint=false, unplugged=false;
     int alt=0;
     unsigned writes=0;
     Packet command{};
@@ -61,16 +61,26 @@ static Bytes status() {
 struct libusb_context {} ctx;
 struct libusb_device {} first,second;
 struct libusb_device_handle {} handle;
-int libusb_init(libusb_context** c){ *c=&ctx;return 0; }
-void libusb_exit(libusb_context*){}
+static unsigned starts=0, exits=0, opens=0, claims=0, refs=0, lists=0, pumps=0;
+int libusb_init(libusb_context** c){
+    if (++starts==1) return LIBUSB_ERROR_OTHER;
+    *c=&ctx;
+    return 0;
+}
+void libusb_exit(libusb_context* c){ assert(c==&ctx); ++exits; }
+int libusb_handle_events_timeout(libusb_context* c, timeval* tv){
+    assert(c==&ctx && tv && !tv->tv_sec && !tv->tv_usec);
+    ++pumps;
+    return 0;
+}
 ssize_t libusb_get_device_list(libusb_context*,libusb_device*** list){
     static libusb_device* devices[]{&first,&second,nullptr};
-    *list=devices;
+    ++lists; *list=devices;
     return fake.receivers;
 }
-void libusb_free_device_list(libusb_device**,int){}
-libusb_device* libusb_ref_device(libusb_device* device){ return device; }
-void libusb_unref_device(libusb_device*){}
+void libusb_free_device_list(libusb_device**,int){ assert(lists); --lists; }
+libusb_device* libusb_ref_device(libusb_device* device){ ++refs; return device; }
+void libusb_unref_device(libusb_device*){ assert(refs); --refs; }
 int libusb_get_device_descriptor(libusb_device*,libusb_device_descriptor* d){
     d->idVendor=0x2ca3; d->idProduct=0x4015;
     return 0;
@@ -90,10 +100,10 @@ int libusb_get_active_config_descriptor(libusb_device*,libusb_config_descriptor*
     return 0;
 }
 void libusb_free_config_descriptor(libusb_config_descriptor*){}
-int libusb_open(libusb_device*,libusb_device_handle** h){ *h=&handle;return 0; }
-void libusb_close(libusb_device_handle*){}
-int libusb_claim_interface(libusb_device_handle*,int index){ assert(index==4);return 0; }
-int libusb_release_interface(libusb_device_handle*,int index){ assert(index==4);return 0; }
+int libusb_open(libusb_device*,libusb_device_handle** h){ assert(!opens); ++opens; *h=&handle; return 0; }
+void libusb_close(libusb_device_handle*){ assert(opens && !claims); --opens; }
+int libusb_claim_interface(libusb_device_handle*,int index){ assert(index==4 && !claims); ++claims; return 0; }
+int libusb_release_interface(libusb_device_handle*,int index){ assert(index==4 && claims); --claims; return 0; }
 int libusb_set_interface_alt_setting(libusb_device_handle*,int index,int alt){
     assert(index==4); fake.alt=alt; return 0;
 }
@@ -106,6 +116,7 @@ int libusb_control_transfer(libusb_device_handle*,uint8_t type,uint8_t request,u
 int libusb_bulk_transfer(libusb_device_handle*,unsigned char endpoint,unsigned char* data,
                         int length,int* transferred,unsigned timeout){
     assert(fake.alt==1);
+    if (fake.unplugged) return LIBUSB_ERROR_NO_DEVICE;
     if (endpoint==0x81) {
         TestClock::tick+=std::chrono::milliseconds(std::min(timeout,25u));
         Bytes report=status();
@@ -136,7 +147,33 @@ int libusb_bulk_transfer(libusb_device_handle*,unsigned char endpoint,unsigned c
     return 0;
 }
 
+static void assertReleased(){
+    assert(!opens && !claims && !refs && !lists && !fake.alt);
+    if(exits){ std::fprintf(stderr,"disconnect must not stop the hotplug thread\n"); std::exit(1); }
+}
+
+static void reconnectTest(){
+    assert(!starts);
+    assert(connectMic()==Interrupted); // Transient init failure must be retryable.
+    for (int i=0; i<1000; ++i) {
+        fake=Fixture{};
+        fake.receivers=0;
+        assert(connectMic()==Interrupted);
+        assertReleased();
+        fake.receivers=1;
+        assert(connectMic()==Ready && nextPower()==Waiting);
+        fake.unplugged=true;
+        assert(nextPower()==Interrupted);
+        disconnectMic();
+        assertReleased();
+        assert(!fake.writes);
+    }
+    assert(starts==2 && pumps>=2000);
+    fake=Fixture{};
+}
+
 int main(){
+    reconnectTest();
     TX base;
     base.settings={{"record_button",1},{"noise_button",1},{"auto_record",0},
                    {"low_power_record",0},{"loop_record",0}};
@@ -225,5 +262,8 @@ int main(){
     fake.recording=true; fake.reject=true;
     assert(nextPower()==ReturnKey && restoreMic()==HardwareError);
     assert(fake.writes==1 && fake.recording && !fake.alt);
+    assertReleased();
+    assert(starts==2);
+    puts("PASS 1000 simulated reconnects, init retry, session cleanup, no USB shutdown");
     puts("PASS offline USB discovery, all four TX slots, native behavior, retry and safety checks");
 }

@@ -1,10 +1,10 @@
 https://github.com/user-attachments/assets/d5774ef9-370f-4920-b7e5-347b506a2fc0
 
 <p align="center">
-  <a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/tag/mic3-v0.2.0"><img src="docs/images/hero.png" width="100%" alt="Vibe Mic 3. Use the DJI Mic 3 transmitter to send Fn, Return and Command Z on your Mac."></a>
+  <a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/tag/mic3-v0.2.1"><img src="docs/images/hero.png" width="100%" alt="Vibe Mic 3. Use the DJI Mic 3 transmitter to send Fn, Return and Command Z on your Mac."></a>
 </p>
 
-<p align="center"><strong><a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/download/mic3-v0.2.0/Vibe-Mic-3-0.2.0-macOS-arm64-notarized.zip">Download for Mac</a></strong> <sub> Apple silicon, macOS 26+ | Notarized by Apple</sub></p>
+<p align="center"><strong><a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/download/mic3-v0.2.1/Vibe-Mic-3-0.2.1-macOS-arm64-notarized.zip">Download for Mac</a></strong> <sub> Apple silicon, macOS 26+ | Notarized by Apple</sub></p>
 
 <h3 align="center">Copy this prompt and send it to your coding agent</h3>
 
@@ -17,14 +17,14 @@ Install Vibe Mic 3 on my Mac from https://github.com/JosssphZhou/dji-vibe-mic. L
 <!-- badges:start -->
 <p align="center">
   <a href="https://github.com/JosssphZhou/dji-vibe-mic/stargazers"><img src="https://img.shields.io/github/stars/JosssphZhou/dji-vibe-mic" alt="GitHub stars"></a>
-  <a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/tag/mic3-v0.2.0"><img src="https://img.shields.io/badge/Vibe_Mic_3-0.2.0-ef8118" alt="Vibe Mic 3 0.2.0"></a>
+  <a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/tag/mic3-v0.2.1"><img src="https://img.shields.io/badge/Vibe_Mic_3-0.2.1-ef8118" alt="Vibe Mic 3 0.2.1"></a>
   <img src="https://img.shields.io/badge/macOS-26%2B-26282b" alt="macOS 26 and later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-26282b" alt="MIT license"></a>
 </p>
 <!-- badges:end -->
 
 <p align="center">
-  English | <a href="README.zh-CN.md">简体中文</a> | <a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/tag/mic3-v0.2.0">Release notes</a> | <a href="TESTING.md">Testing</a>
+  English | <a href="README.zh-CN.md">简体中文</a> | <a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/tag/mic3-v0.2.1">Release notes</a> | <a href="TESTING.md">Testing</a>
 </p>
 
 <p align="center">
@@ -60,7 +60,7 @@ Switch between **中文** and **English** at the top right. The menu bar changes
 
 ### Install Vibe Mic 3 on your Mac
 
-[Download Vibe Mic 3 v0.2.0](https://github.com/JosssphZhou/dji-vibe-mic/releases/download/mic3-v0.2.0/Vibe-Mic-3-0.2.0-macOS-arm64-notarized.zip) for Apple silicon running macOS 26 or later. Unzip the archive and drag **Vibe Mic 3.app** into Applications. The prerelease is signed with Developer ID and notarized by Apple.
+[Download Vibe Mic 3 v0.2.1](https://github.com/JosssphZhou/dji-vibe-mic/releases/download/mic3-v0.2.1/Vibe-Mic-3-0.2.1-macOS-arm64-notarized.zip) for Apple silicon running macOS 26 or later. Unzip the archive and drag **Vibe Mic 3.app** into Applications. The prerelease is signed with Developer ID and notarized by Apple.
 
 1. Connect one DJI Mic 3 receiver (`2ca3:4015`) by USB and pair one transmitter. The app starts paused and stays paused while dji-vibe-mic or Mic3 Power is running.
 2. For Fn alone, turn off both power mappings. To use power gestures, enable both button controls on the receiver and disable loop recording, automatic recording at power-on and low-battery recording. Check free space. The app leaves these settings and vibration unchanged.
